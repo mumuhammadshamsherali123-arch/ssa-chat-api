@@ -126,7 +126,7 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname; const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, origin === ORIGIN ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization', 'Access-Control-Max-Age': '600', 'Vary': 'Origin' } : {});
+    res.writeHead(204, (origin === ORIGIN || (process.env.ALLOW_ANY_ORIGIN && origin)) ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization', 'Access-Control-Max-Age': '600', 'Vary': 'Origin' } : {});
     return res.end();
   }
   if (req.method === 'GET' && path === '/') return send(res, 200, { ok: true, app: 'SSA' }, origin);
@@ -165,7 +165,7 @@ async function handle(req, res) {
   const me = A.u;
 
   if (req.method === 'GET' && path === '/stream') {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no', 'Access-Control-Allow-Origin': origin === ORIGIN ? origin : '' });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no', 'Access-Control-Allow-Origin': (origin === ORIGIN || (process.env.ALLOW_ANY_ORIGIN && origin)) ? origin : '' });
     res.write('retry: 3000\n\n');
     let set = clients.get(me.id); const first = !set;
     if (!set) { set = new Set(); clients.set(me.id, set); }
