@@ -38,6 +38,7 @@ async function initDb() {
     'CREATE TABLE IF NOT EXISTS statuses(id TEXT PRIMARY KEY, uid TEXT NOT NULL, text TEXT NOT NULL DEFAULT \'\', img TEXT NOT NULL DEFAULT \'\', bg TEXT NOT NULL DEFAULT \'\', ts BIGINT NOT NULL)'
   ];
   for (const s of T) await db.run(s);
+  await ext.schema(db);
 }
 
 /* ---------- helpers ---------- */
@@ -159,10 +160,12 @@ async function handle(req, res) {
     return send(res, 200, { token, me: await pub(u, u.id), privacy: prv(u) }, origin);
   }
 
+  if (await ext.pub(req, res, url, origin, ip)) return;
   /* authenticated */
   const A = await auth(req, url);
   if (!A) return send(res, 401, { error: 'دوبارہ لاگ اِن کریں۔' }, origin);
   const me = A.u;
+  if (await ext.auth(req, res, url, origin, me, A.tok)) return;
 
   if (req.method === 'GET' && path === '/stream') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no', 'Access-Control-Allow-Origin': (origin === ORIGIN || (process.env.ALLOW_ANY_ORIGIN && origin)) ? origin : '' });
@@ -379,6 +382,12 @@ async function handle(req, res) {
 
   return send(res, 404, { error: 'not found' }, origin);
 }
+
+const H = {
+  get db() { return db; }, now, uuid, crypto, send, readBody, limited, push, pub, prv, hashPw, cleanPhone,
+  blockedSet, blockedMe
+};
+const ext = require('./ext.js')(H);
 
 initDb().then(() => {
   const srv = http.createServer((req, res) => {
