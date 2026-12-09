@@ -128,7 +128,6 @@ module.exports = (H) => {
       const id = uuid(), ts = now();
       if (to.startsWith('g:')) {
         const gid = to.slice(2); if (!(await member(gid, me.id))) return bad(403, 'آپ اس گروپ کے رکن نہیں۔');
-        if (type === 'call') return bad(400, 'گروپ میں کال ابھی دستیاب نہیں۔');
         const secs = await secsOf(to); const exp = secs ? ts + secs * 1000 : 0;
         await d.run('INSERT INTO messages(id,a,b,type,body,ts,st,rd,del,reply,exp) VALUES(?,?,?,?,?,?,?,?,?,?,?)', [id, me.id, to, type, body, ts, 1, 0, 0, reply, exp]);
         const m = { id, a: me.id, b: to, type, body, ts, st: 1, rd: 0, del: 0, reply, exp };
