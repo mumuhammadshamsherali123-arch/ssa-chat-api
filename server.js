@@ -39,6 +39,7 @@ async function initDb() {
   ];
   for (const s of T) await db.run(s);
   await ext.schema(db);
+  await reels.schema(db);
 }
 
 /* ---------- helpers ---------- */
@@ -166,6 +167,7 @@ async function handle(req, res) {
   if (!A) return send(res, 401, { error: 'دوبارہ لاگ اِن کریں۔' }, origin);
   const me = A.u;
   if (await ext.auth(req, res, url, origin, me, A.tok)) return;
+  if (await reels.auth(req, res, url, origin, me)) return;
 
   if (req.method === 'GET' && path === '/stream') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no', 'Access-Control-Allow-Origin': (origin === ORIGIN || (process.env.ALLOW_ANY_ORIGIN && origin)) ? origin : '' });
@@ -388,6 +390,7 @@ const H = {
   blockedSet, blockedMe
 };
 const ext = require('./ext.js')(H);
+const reels = require('./reels.js')(H);
 
 initDb().then(() => {
   const srv = http.createServer((req, res) => {
